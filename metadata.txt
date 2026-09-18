@@ -1,0 +1,26 @@
+[general]
+name=Project Time Tracker
+qgisMinimumVersion=3.16
+qgisMaximumVersion=4.99
+supportsQt6=True
+description=Tracks active working time on QGIS projects with idle detection and persistent storage.
+version=1.1.0
+author=Danzig
+email=
+
+about=This plugin tracks how much time you actively work on each QGIS project. It detects idle periods and pauses automatically. Time is stored in the project file itself, so it travels with the project.
+
+tracker=https://github.com/danzig666/qgis-project-time-tracker/issues
+repository=https://github.com/danzig666/qgis-project-time-tracker
+homepage=https://github.com/danzig666/qgis-project-time-tracker
+
+tags=time,tracking,productivity,project,timer
+
+category=Plugins
+icon=icon.png
+experimental=False
+deprecated=False
+
+changelog=
+    1.1.0 - Compatible with QGIS 3 and QGIS 4 (Qt5 and Qt6)
+    1.0.0 - Initial release
