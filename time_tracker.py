@@ -116,13 +116,14 @@ class TimeTracker:
         proj = QgsProject.instance()
         proj.readProject.connect(self._on_project_opened)     # existing project loaded
         proj.writeProject.connect(self._on_project_write)     # before the file is written
+        proj.projectSaved.connect(self._on_project_saved)     # after the file is written
         proj.cleared.connect(self._on_project_cleared)        # project wiped (close/new)
         self.iface.newProjectCreated.connect(self._on_new_project)  # blank new project
         QgsApplication.instance().aboutToQuit.connect(self._on_about_to_quit)
 
         # If a project is already open when the plugin loads, start tracking
         if QgsProject.instance().fileName():
-            self._on_project_opened()
+            self._start_tracking_for_project(load_existing=True, from_file=False)
 
         self._log("Plugin initialized.")
 
@@ -133,6 +134,7 @@ class TimeTracker:
             proj = QgsProject.instance()
             proj.readProject.disconnect(self._on_project_opened)
             proj.writeProject.disconnect(self._on_project_write)
+            proj.projectSaved.disconnect(self._on_project_saved)
             proj.cleared.disconnect(self._on_project_cleared)
             self.iface.newProjectCreated.disconnect(self._on_new_project)
             QgsApplication.instance().aboutToQuit.disconnect(self._on_about_to_quit)
@@ -142,6 +144,7 @@ class TimeTracker:
         # Stop tracking and save
         if self._engine:
             self._engine.stop_tracking()
+            self._engine.close_project()
 
         # Remove event filter
         if self._event_filter:
@@ -244,7 +247,7 @@ class TimeTracker:
         """Called when a blank new project is created (newProjectCreated signal)."""
         self._start_tracking_for_project(load_existing=False)
 
-    def _start_tracking_for_project(self, load_existing: bool):
+    def _start_tracking_for_project(self, load_existing: bool, from_file: bool = True):
         """Start tracking for an opened project or a brand-new blank one."""
         if not self._engine:
             return
@@ -252,20 +255,19 @@ class TimeTracker:
         # Keep project transitions idempotent and avoid persisting the old
         # session into a freshly cleared blank project.
         self._engine.stop_tracking(persist=False)
+        self._engine.close_project()
         self._engine.total_project_time = 0
 
-        if not load_existing:
+        if load_existing:
+            self._engine.open_project(from_file)
+        else:
             self._engine.clear_project_time_data()
 
         auto_start = _s().value(SETTINGS_PREFIX + 'auto_start', True, type=bool)
         if auto_start:
             self._engine.start_tracking(load_existing=load_existing)
         else:
-            # Load time for display even if not auto-starting.
-            if load_existing:
-                self._engine.load_time_from_project()
-            else:
-                self._engine.total_project_time = 0
+            # The time was loaded above for display even if not auto-starting.
             self._update_ui(self._engine.total_project_time)
             self._set_ui_state('stopped')
 
@@ -275,6 +277,8 @@ class TimeTracker:
             # Persisting here can leak the previous project's tracked total into
             # the newly cleared blank project shown by QGIS during Project -> New.
             self._engine.stop_tracking(persist=False)
+            # The unsaved minutes are kept outside the project instead.
+            self._engine.close_project()
         self._set_ui_state('stopped')
         if self._status_label:
             self._status_label.setText("⏱ —")
@@ -285,13 +289,21 @@ class TimeTracker:
         projectSaved would be too late: the file is already written by then, so
         the minutes counted since the last periodic save would be missing from it.
         """
-        if self._engine and self._engine.is_started:
-            self._engine.save_time_to_project()
+        if self._engine:
+            self._engine.project_about_to_be_saved()
+            if self._engine.is_started:
+                self._engine.save_time_to_project()
+
+    def _on_project_saved(self):
+        """Called after the project file has been written."""
+        if self._engine:
+            self._engine.project_saved()
 
     def _on_about_to_quit(self):
         """Emergency save before QGIS exits."""
         if self._engine:
             self._engine.stop_tracking()
+            self._engine.close_project()
 
     # ------------------------------------------------------------------ #
     # Engine signal handlers                                               #

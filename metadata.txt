@@ -4,7 +4,7 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=Tracks active working time on QGIS projects with idle detection and persistent storage.
-version=1.1.1
+version=1.1.2
 author=Danzig
 email=
 
@@ -22,6 +22,7 @@ experimental=False
 deprecated=False
 
 changelog=
+    1.1.2 - Closing a project without saving it no longer loses the time counted since the last save; after a crash the time is restored up to the last automatic save
     1.1.1 - Fixed the last minutes missing from the saved project file, one session being counted several times and a reset that was not offered for saving; the dialog shows the live total; toolbar and status label are removed when the plugin is disabled
     1.1.0 - Compatible with QGIS 3 and QGIS 4 (Qt5 and Qt6)
     1.0.0 - Initial release

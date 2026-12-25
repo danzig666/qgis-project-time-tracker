@@ -29,6 +29,7 @@ It works for billing clients by the hour, filling in timesheets, or checking how
 - **Idle detection.** After a set time with no input (1–30 min, default 1 min), tracking pauses. Any mouse or keyboard input resumes it.
 - **Time is saved in the project.** The total is stored as project variables. It needs no database or sidecar file, and it moves with the `.qgz`.
 - **Crash-safe.** The total is saved every 5 minutes, whenever tracking pauses for idle, when you save the project, and when QGIS closes.
+- **Unsaved time isn't lost.** If you close a project without saving it, the time since the last save is kept in your QGIS settings and added when you open the project again from the same place.
 - **Doesn't mark the project as changed.** Updating the time counter won't make QGIS ask you to save a project you haven't touched.
 - **Status bar readout.** A permanent `⏱ 2h 35m` label is colour-coded:
   - 🟢 **green**: tracking

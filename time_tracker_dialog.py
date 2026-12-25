@@ -202,6 +202,7 @@ class TimeTrackerDialog(QDialog):
 
         # Reset engine state
         self._engine.total_project_time = 0
+        self._engine.discard_unsaved_time()
 
         # Clear project variables — read existing dict, remove our keys, write back
         project = QgsProject.instance()
