@@ -160,6 +160,9 @@ class TimeTrackerDialog(QDialog):
         variables = project.customVariables()
 
         total_min = int(variables.get(VAR_TOTAL_MINUTES, 0) or 0)
+        if self._engine.is_started:
+            # The variable is only updated every few minutes
+            total_min = self._engine.total_project_time
         self._lbl_total.setText(TimeTrackerEngine.format_time(total_min))
 
         sessions = variables.get(VAR_SESSION_COUNT, '—')
@@ -203,14 +206,14 @@ class TimeTrackerDialog(QDialog):
         # Clear project variables — read existing dict, remove our keys, write back
         project = QgsProject.instance()
         if project:
-            was_dirty = project.isDirty()
             variables = dict(project.customVariables())
             for key in (VAR_TOTAL_MINUTES, VAR_SESSION_COUNT,
                         VAR_CREATED_DATE, VAR_LAST_SAVE):
                 variables.pop(key, None)
             project.setCustomVariables(variables)
-            if not was_dirty:
-                project.setDirty(False)
+            # The user asked for this change: let QGIS offer to save it, otherwise
+            # the old time is back the next time the project is opened.
+            project.setDirty(True)
 
         self._refresh_project_info()
         QMessageBox.information(self, tr('reset_done_title'), tr('reset_done_msg'))

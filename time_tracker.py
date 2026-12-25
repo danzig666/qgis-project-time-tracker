@@ -115,7 +115,7 @@ class TimeTracker:
         # Connect QGIS project signals
         proj = QgsProject.instance()
         proj.readProject.connect(self._on_project_opened)     # existing project loaded
-        proj.projectSaved.connect(self._on_project_saved)
+        proj.writeProject.connect(self._on_project_write)     # before the file is written
         proj.cleared.connect(self._on_project_cleared)        # project wiped (close/new)
         self.iface.newProjectCreated.connect(self._on_new_project)  # blank new project
         QgsApplication.instance().aboutToQuit.connect(self._on_about_to_quit)
@@ -132,7 +132,7 @@ class TimeTracker:
         try:
             proj = QgsProject.instance()
             proj.readProject.disconnect(self._on_project_opened)
-            proj.projectSaved.disconnect(self._on_project_saved)
+            proj.writeProject.disconnect(self._on_project_write)
             proj.cleared.disconnect(self._on_project_cleared)
             self.iface.newProjectCreated.disconnect(self._on_new_project)
             QgsApplication.instance().aboutToQuit.disconnect(self._on_about_to_quit)
@@ -151,16 +151,20 @@ class TimeTracker:
         # Remove toolbar
         if self._toolbar:
             self.iface.mainWindow().removeToolBar(self._toolbar)
+            self._toolbar.deleteLater()
             self._toolbar = None
 
         # Remove status bar label
         if self._status_label:
             self.iface.statusBarIface().removeWidget(self._status_label)
+            self._status_label.deleteLater()
             self._status_label = None
 
         # Remove menu actions
         self.iface.removePluginMenu(PLUGIN_NAME, self._action_toggle)
         self.iface.removePluginMenu(PLUGIN_NAME, self._action_settings)
+        self._action_toggle.deleteLater()
+        self._action_settings.deleteLater()
 
         self._log("Plugin unloaded.")
 
@@ -275,8 +279,12 @@ class TimeTracker:
         if self._status_label:
             self._status_label.setText("⏱ —")
 
-    def _on_project_saved(self):
-        """Called when the project is saved — persist time variables."""
+    def _on_project_write(self, *_args):
+        """Called while the project is being saved — persist time variables.
+
+        projectSaved would be too late: the file is already written by then, so
+        the minutes counted since the last periodic save would be missing from it.
+        """
         if self._engine and self._engine.is_started:
             self._engine.save_time_to_project()
 

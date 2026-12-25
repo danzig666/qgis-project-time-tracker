@@ -87,6 +87,9 @@ class TimeTrackerEngine(QObject):
         # How many minutes have elapsed since the last project save
         self._minutes_since_save: int = 0
 
+        # Whether the running session is already included in the session count
+        self._session_counted: bool = False
+
         # Timer: fires every minute to increment the counter
         self._update_timer = QTimer(self)
         self._update_timer.setInterval(UPDATE_INTERVAL_MS)
@@ -118,6 +121,7 @@ class TimeTrackerEngine(QObject):
         self.is_tracking = True
         self.is_started = True
         self._minutes_since_save = 0
+        self._session_counted = False
 
         self._update_timer.start()
         self._idle_check_timer.start()
@@ -202,8 +206,11 @@ class TimeTrackerEngine(QObject):
         # Read existing variables so we don't clobber unrelated keys
         variables = dict(project.customVariables())
 
-        # Increment session count
-        count = int(variables.get(VAR_SESSION_COUNT, 0)) + 1
+        # Count every session once, however often it is saved
+        count = int(variables.get(VAR_SESSION_COUNT, 0))
+        if not self._session_counted or VAR_SESSION_COUNT not in variables:
+            count += 1
+            self._session_counted = True
 
         # Record creation date on first save
         if VAR_CREATED_DATE not in variables:
